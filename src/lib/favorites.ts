@@ -1,4 +1,4 @@
-import { supabase } from "./supabase";
+import { getSupabase } from "./supabase";
 
 export interface FavoriteRow {
   meal_id: string;
@@ -6,7 +6,7 @@ export interface FavoriteRow {
 }
 
 export async function fetchFavorites(): Promise<FavoriteRow[]> {
-  const { data, error } = await supabase
+  const { data, error } = await getSupabase()
     .from("favorites")
     .select("meal_id, created_at")
     .order("created_at", { ascending: false });
@@ -17,17 +17,15 @@ export async function fetchFavorites(): Promise<FavoriteRow[]> {
 }
 
 export async function addFavorite(mealId: string): Promise<void> {
-  const { error } = await supabase
+  const { error } = await getSupabase()
     .from("favorites")
     .insert({ meal_id: mealId });
 
-  // 23505 = unique_violation: строка уже стоит (дабл-клик).
-  // Это желаемое состояние, а не авария — не бросаем.
   if (error && error.code !== "23505") throw new Error(error.message);
 }
 
 export async function removeFavorite(mealId: string): Promise<void> {
-  const { error } = await supabase
+  const { error } = await getSupabase()
     .from("favorites")
     .delete()
     .eq("meal_id", mealId);

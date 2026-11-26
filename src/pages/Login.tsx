@@ -1,6 +1,8 @@
-import { useState } from "react";
-import { supabase } from "../lib/supabase";
-import { useNavigate, Link } from "react-router";
+import { useState, type FormEvent } from "react";
+import { Link, useNavigate } from "react-router";
+import { getSupabase, isSupabaseConfigured } from "../lib/supabase";
+import { authErrorMessage } from "../lib/authErrors";
+import { btnPrimary, inputClass } from "../components/ui";
 
 export default function Login() {
   const [email, setEmail] = useState("");
@@ -9,19 +11,25 @@ export default function Login() {
   const [pending, setPending] = useState(false);
   const navigate = useNavigate();
 
-  const handleLogin = async (e: React.SubmitEvent) => {
+  const handleLogin = async (e: FormEvent<HTMLFormElement>) => {
     e.preventDefault();
     setPending(true);
     setError("");
 
+    if (!isSupabaseConfigured) {
+      setError(authErrorMessage(null));
+      setPending(false);
+      return;
+    }
+
     try {
-      const { error } = await supabase.auth.signInWithPassword({
+      const { error: authError } = await getSupabase().auth.signInWithPassword({
         email,
         password,
       });
 
-      if (error) {
-        setError(error.message);
+      if (authError) {
+        setError(authErrorMessage(authError));
         return;
       }
 
@@ -34,38 +42,74 @@ export default function Login() {
   };
 
   return (
-    <div className="max-w-md mx-auto mt-10 p-6 bg-white rounded-lg shadow">
-      <h1 className="text-2xl font-bold mb-4">Вход</h1>
-      <form onSubmit={handleLogin} className="flex flex-col gap-4">
-        <input
-          type="email"
-          placeholder="Email"
-          value={email}
-          onChange={(e) => setEmail(e.target.value)}
-          className="p-2 border rounded"
-          required
-        />
-        <input
-          type="password"
-          placeholder="Пароль"
-          value={password}
-          onChange={(e) => setPassword(e.target.value)}
-          className="p-2 border rounded"
-          required
-        />
-        {error && <p className="text-red-500 text-sm">{error}</p>}
-        <button
-          type="submit"
-          disabled={pending}
-          className="bg-blue-500 text-white p-2 rounded hover:bg-blue-600"
-        >
-          Войти
-        </button>
-      </form>
-      <p className="mt-4 text-sm text-center">
+    <div className="mx-auto max-w-md">
+      <div className="rounded-2xl bg-white p-6 shadow-sm ring-1 ring-stone-200/70 sm:p-8">
+        <h1 className="font-display text-2xl">Вход</h1>
+        <p className="mt-2 text-sm text-stone-500">
+          Войдите, чтобы сохранять избранное и свои рецепты.
+        </p>
+
+        <form onSubmit={handleLogin} className="mt-6 flex flex-col gap-4">
+          <div>
+            <label
+              htmlFor="login-email"
+              className="mb-1.5 block text-sm font-medium"
+            >
+              Email
+            </label>
+            <input
+              id="login-email"
+              type="email"
+              autoComplete="email"
+              placeholder="you@example.com"
+              value={email}
+              onChange={(e) => setEmail(e.target.value)}
+              required
+              className={inputClass}
+            />
+          </div>
+
+          <div>
+            <label
+              htmlFor="login-password"
+              className="mb-1.5 block text-sm font-medium"
+            >
+              Пароль
+            </label>
+            <input
+              id="login-password"
+              type="password"
+              autoComplete="current-password"
+              placeholder="Ваш пароль"
+              value={password}
+              onChange={(e) => setPassword(e.target.value)}
+              required
+              className={inputClass}
+            />
+          </div>
+
+          {error && (
+            <p
+              role="alert"
+              className="rounded-lg bg-red-50 px-3.5 py-2.5 text-sm text-red-700"
+            >
+              {error}
+            </p>
+          )}
+
+          <button type="submit" disabled={pending} className={btnPrimary}>
+            {pending ? "Входим…" : "Войти"}
+          </button>
+        </form>
+      </div>
+
+      <p className="mt-5 text-center text-sm text-stone-600">
         Нет аккаунта?{" "}
-        <Link to="/register" className="text-blue-500 hover:underline">
-          Зарегистрироваться
+        <Link
+          to="/register"
+          className="font-medium text-brand-700 underline underline-offset-2 hover:text-brand-800"
+        >
+          Зарегистрируйтесь
         </Link>
       </p>
     </div>
