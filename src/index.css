@@ -1,1 +1,39 @@
 @import "tailwindcss";
+
+@theme {
+  --font-sans:
+    "Golos Text", ui-sans-serif, system-ui, -apple-system, "Segoe UI",
+    sans-serif;
+  --font-display: "Lora", Georgia, "Times New Roman", serif;
+
+  --color-paper: #faf7f2;
+  --color-ink: #28211a;
+
+  --color-brand-50: #faf1eb;
+  --color-brand-100: #f2dfd2;
+  --color-brand-200: #e3bfa8;
+  --color-brand-300: #d29b78;
+  --color-brand-400: #c17a52;
+  --color-brand-500: #af5d35;
+  --color-brand-600: #9c4b28;
+  --color-brand-700: #7f3b20;
+  --color-brand-800: #612c1a;
+  --color-brand-900: #431d12;
+}
+
+@layer base {
+  body {
+    background-color: var(--color-paper);
+    color: var(--color-ink);
+    -webkit-font-smoothing: antialiased;
+  }
+
+  ::selection {
+    background-color: var(--color-brand-200);
+  }
+
+  input[type="search"]::-webkit-search-cancel-button {
+    -webkit-appearance: none;
+    appearance: none;
+  }
+}
