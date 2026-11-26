@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { toIngredients, toMeal, toRecipeFormValues } from "./meal";
+import { mealMeta, toIngredients, toMeal, toRecipeFormValues } from "./meal";
 import { parseIngredients } from "./recipeSchema";
 
 describe("toIngredients", () => {
@@ -64,6 +64,43 @@ describe("toMeal", () => {
   it("картинка: null, а не пустая строка", () => {
     expect(toMeal({ idMeal: "1" }).strMealThumb).toBeNull();
     expect(toMeal({ idMeal: "1", strMealThumb: null }).strMealThumb).toBeNull();
+  });
+
+  it("нормализует переводы строк: голый \\r из API не станет тофу-квадратом", () => {
+    const result = toMeal({
+      idMeal: "1",
+      strInstructions: "Шаг 1.\r\nШаг 2.\rШаг 3.",
+    });
+    expect(result.strInstructions).toBe("Шаг 1.\nШаг 2.\nШаг 3.");
+  });
+
+  it("шаги-разделители ▢ превращает в абзацы, а не в пустые квадраты", () => {
+    const result = toMeal({
+      idMeal: "1",
+      strInstructions: "Взбить яйца.\n▢\nДобавить сахар.\r\n▢\r\nПеремешать.",
+    });
+    expect(result.strInstructions).toBe(
+      "Взбить яйца.\n\nДобавить сахар.\n\nПеремешать.",
+    );
+  });
+});
+
+describe("mealMeta", () => {
+  it("обе части — обе и показаны", () => {
+    expect(mealMeta("Japanese", "Chicken")).toBe("Japanese · Chicken");
+  });
+
+  it("пустая категория (filter.php) не оставляет висячий разделитель", () => {
+    expect(mealMeta("Norwegian", "")).toBe("Norwegian");
+    expect(mealMeta("Norway", "")).toBe("Norway");
+  });
+
+  it("обе пустые — пустая строка", () => {
+    expect(mealMeta("", "")).toBe("");
+  });
+
+  it("значения из API проходят как есть", () => {
+    expect(mealMeta("Martian", "Dessert")).toBe("Martian · Dessert");
   });
 });
 

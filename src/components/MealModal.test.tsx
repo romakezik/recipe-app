@@ -54,14 +54,14 @@ describe("MealModal — презентационная, без источник�
       <MealModal
         meal={meal}
         onClose={() => {}}
-        actionButton={<button data-testid="slot">♥</button>}
+        actionButton={<button data-testid="slot">В избранное</button>}
       />,
     );
 
     expect(screen.getByTestId("slot")).toBeInTheDocument();
-    expect(
-      screen.getByAltText("Chicken Teriyaki").getAttribute("src"),
-    ).toContain("placehold.co");
+    expect(screen.getByAltText("Chicken Teriyaki").getAttribute("src")).toMatch(
+      /^data:image\/svg\+xml/,
+    );
   });
 
   it("показывает заглушки для пустых ингредиентов и инструкции", () => {

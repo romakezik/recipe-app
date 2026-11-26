@@ -3,7 +3,14 @@ import type { RecipeFormValues } from "./recipeSchema";
 
 type RecipeRow = Database["public"]["Tables"]["recipes"]["Row"];
 
-export const MEAL_PLACEHOLDER = "https://placehold.co/600x400?text=No+Image";
+const placeholderSvg =
+  '<svg xmlns="http://www.w3.org/2000/svg" width="600" height="600" viewBox="0 0 600 600">' +
+  '<rect width="600" height="600" fill="#efe7db"/>' +
+  '<circle cx="300" cy="300" r="150" fill="none" stroke="#d8cbb8" stroke-width="12"/>' +
+  '<circle cx="300" cy="300" r="94" fill="none" stroke="#d8cbb8" stroke-width="10"/></svg>';
+
+export const MEAL_PLACEHOLDER =
+  "data:image/svg+xml," + encodeURIComponent(placeholderSvg);
 
 export interface Meal {
   idMeal: string;
@@ -15,14 +22,24 @@ export interface Meal {
   ingredients: string[];
 }
 
+export function mealMeta(area: string, category: string): string {
+  return [area, category].filter(Boolean).join(" · ");
+}
+
 export function toMeal(raw: Record<string, string | null>): Meal {
+  const instructions = (raw.strInstructions || "")
+    .replace(/\r\n?/g, "\n")
+    .replace(/\s*▢\s*/g, "\n\n")
+    .replace(/\n{3,}/g, "\n\n")
+    .trim();
+
   return {
     idMeal: raw.idMeal || "",
     strMeal: raw.strMeal || "",
     strMealThumb: raw.strMealThumb ?? null,
     strCategory: raw.strCategory || "",
     strArea: raw.strArea || "",
-    strInstructions: raw.strInstructions || "",
+    strInstructions: instructions,
     ingredients: toIngredients(raw),
   };
 }
@@ -38,7 +55,7 @@ export function toOwnMeal(row: RecipeRow): Meal {
     idMeal: row.id,
     strMeal: row.title,
     strCategory: row.category,
-    strArea: "Custom",
+    strArea: "",
     strInstructions: row.instructions,
     ingredients: row.ingredients,
     strMealThumb: null,
