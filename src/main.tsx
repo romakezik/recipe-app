@@ -7,7 +7,14 @@ import "./index.css";
 import { BrowserRouter } from "react-router";
 import { AuthProvider } from "./context/AuthContext";
 
-const queryClient = new QueryClient();
+const queryClient = new QueryClient({
+  defaultOptions: {
+    queries: {
+      retry: 1,
+      refetchOnWindowFocus: false,
+    },
+  },
+});
 
 const container = document.getElementById("root");
 
