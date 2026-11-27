@@ -27,4 +27,29 @@ describe("MealCard", () => {
     expect(screen.getByText(/American · Chicken/)).toBeInTheDocument();
     expect(screen.getByTestId("action-btn")).toBeInTheDocument();
   });
+
+  it("без strCategory не оставляет висячий разделитель (баг filter.php)", () => {
+    render(
+      <MealCard
+        meal={{ ...mockMeal, strCategory: "", strArea: "Norwegian" }}
+        onOpen={() => {}}
+        actionButton={null}
+      />,
+    );
+
+    expect(screen.getByText(/Norwegian/)).toBeInTheDocument();
+    expect(screen.queryByText(/·/)).not.toBeInTheDocument();
+  });
+
+  it("без area и category подпись не рендерится вовсе", () => {
+    render(
+      <MealCard
+        meal={{ ...mockMeal, strCategory: "", strArea: "" }}
+        onOpen={() => {}}
+        actionButton={null}
+      />,
+    );
+
+    expect(screen.queryByText(/·/)).not.toBeInTheDocument();
+  });
 });
