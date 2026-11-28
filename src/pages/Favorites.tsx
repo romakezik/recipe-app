@@ -2,63 +2,84 @@ import { useState } from "react";
 import { Link } from "react-router";
 import { useFavorites } from "../hooks/useFavorites";
 import MealModalLoader from "../components/MealModalLoader";
-import { MealCard } from "../components/MealCard";
+import { MealCard, FavoriteCardButton } from "../components/MealCard";
+import { CardGridSkeleton } from "../components/CardSkeleton";
+import EmptyState from "../components/EmptyState";
 import { useMeals } from "../hooks/useMeals";
+import { plural } from "../lib/plural";
+import { btnPrimary, errorBanner } from "../components/ui";
+
+const GRID =
+  "grid grid-cols-2 gap-4 sm:grid-cols-3 sm:gap-5 lg:grid-cols-4 xl:grid-cols-5 2xl:grid-cols-6";
 
 export default function Favorites() {
-  const { ids, enabled, toggle, isPending, error, dismiss } = useFavorites();
+  const { ids, enabled, isError, refetch, error, dismiss } = useFavorites();
   const [selectedId, setSelectedId] = useState<string | null>(null);
 
   const { meals, isLoading, isAnyError } = useMeals(ids);
 
   if (!enabled) {
     return (
-      <div className="mx-auto mt-10 max-w-3xl p-6 text-center">
-        <h2 className="mb-4 text-2xl font-bold text-gray-700">
-          Избранное доступно после входа
-        </h2>
-        <Link to="/login" className="text-blue-500 hover:underline">
-          Войти
-        </Link>
+      <EmptyState
+        title="Избранное доступно после входа"
+        text="Войдите в аккаунт — рецепты сохранятся в вашем профиле и будут доступны с любого устройства."
+        action={
+          <Link to="/login" className={btnPrimary}>
+            Войти
+          </Link>
+        }
+      />
+    );
+  }
+
+  if (isError) {
+    return (
+      <div className="mx-auto max-w-xl rounded-2xl bg-white px-6 py-10 text-center shadow-sm ring-1 ring-stone-200/70">
+        <h1 className="font-display text-xl">Не удалось загрузить избранное</h1>
+        <p className="mt-2 text-sm text-stone-500">
+          Проверьте соединение и попробуйте ещё раз.
+        </p>
+        <button
+          type="button"
+          onClick={() => refetch()}
+          className={`${btnPrimary} mt-5`}
+        >
+          Попробовать снова
+        </button>
       </div>
     );
   }
 
   if (ids.length === 0) {
     return (
-      <div className="mx-auto mt-10 max-w-3xl p-6 text-center">
-        <h2 className="mb-4 text-2xl font-bold text-gray-700">
-          В избранном пока пусто
-        </h2>
-        <Link to="/" className="text-blue-500 hover:underline">
-          Перейти к поиску рецептов
-        </Link>
-      </div>
-    );
-  }
-
-  if (isLoading) {
-    return (
-      <div className="p-6 text-center text-gray-500">
-        Загрузка избранного...
-      </div>
+      <EmptyState
+        title="В избранном пока пусто"
+        text="Нажимайте на сердечко в карточке или в рецепте — блюдо появится здесь."
+        action={
+          <Link to="/" className={btnPrimary}>
+            Найти рецепты
+          </Link>
+        }
+      />
     );
   }
 
   return (
-    <div className="mx-auto max-w-3xl p-6">
-      <h2 className="mb-4 text-2xl font-bold text-blue-500">Ваше избранное</h2>
+    <div>
+      <header className="mb-6 flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1">
+        <h1 className="font-display text-2xl sm:text-3xl">Избранное</h1>
+        <p className="text-sm text-stone-500">
+          {ids.length} {plural(ids.length, "рецепт", "рецепта", "рецептов")}
+        </p>
+      </header>
 
       {error && (
-        <div
-          role="alert"
-          className="mb-4 flex items-start gap-3 rounded-lg bg-red-100 p-3 text-red-700"
-        >
-          <span className="text-sm">{error}</span>
+        <div role="alert" className={`${errorBanner} mb-5`}>
+          <span>Не удалось сохранить изменение — состояние восстановлено.</span>
           <button
             type="button"
             onClick={dismiss}
-            className="ml-auto cursor-pointer text-sm font-bold hover:underline"
+            className="ml-auto cursor-pointer font-medium underline underline-offset-2"
           >
             Скрыть
           </button>
@@ -66,32 +87,29 @@ export default function Favorites() {
       )}
 
       {isAnyError && (
-        <div className="mb-4 rounded-lg bg-red-100 p-3 text-red-700">
-          Некоторые рецепты не удалось загрузить. Проверьте интернет и обновите
-          страницу.
+        <div role="alert" className={`${errorBanner} mb-5`}>
+          <span>
+            Некоторые рецепты не удалось загрузить. Обновите страницу.
+          </span>
         </div>
       )}
 
-      <ul className="grid grid-cols-2 gap-4 sm:grid-cols-3">
-        {meals.map((m) => (
-          <MealCard
-            key={m.idMeal}
-            meal={m}
-            onOpen={setSelectedId}
-            actionButton={
-              <button
-                type="button"
-                onClick={() => toggle(m.idMeal)}
-                disabled={isPending}
-                className="absolute top-2 right-2 z-10 flex h-7 w-7 cursor-pointer items-center justify-center rounded-full bg-white/70 text-red-500 shadow transition-colors hover:bg-gray-100/60 disabled:cursor-not-allowed disabled:opacity-50"
-                aria-label="Удалить из избранного"
-              >
-                ✕
-              </button>
-            }
-          />
-        ))}
-      </ul>
+      {isLoading ? (
+        <CardGridSkeleton count={Math.min(ids.length, 8)} />
+      ) : (
+        <ul className={GRID}>
+          {meals.map((m) => (
+            <MealCard
+              key={m.idMeal}
+              meal={m}
+              onOpen={setSelectedId}
+              actionButton={
+                <FavoriteCardButton mealId={m.idMeal} title={m.strMeal} />
+              }
+            />
+          ))}
+        </ul>
+      )}
 
       {selectedId && (
         <MealModalLoader id={selectedId} onClose={() => setSelectedId(null)} />

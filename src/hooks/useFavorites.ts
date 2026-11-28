@@ -1,3 +1,4 @@
+import { useMemo } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import {
   addFavorite,
@@ -20,9 +21,13 @@ export function useFavoritesQuery() {
 export function useFavorites() {
   const { user } = useAuth();
   const queryClient = useQueryClient();
-  const { data } = useFavoritesQuery();
+  const query = useFavoritesQuery();
 
-  const ids = data?.map((row) => row.meal_id) ?? [];
+  const ids = useMemo(
+    () => query.data?.map((row) => row.meal_id) ?? [],
+    [query.data],
+  );
+  const idSet = useMemo(() => new Set(ids), [ids]);
   const key = ["favorites", user?.id];
 
   const mutation = useMutation({
@@ -63,11 +68,12 @@ export function useFavorites() {
   return {
     ids,
     enabled: !!user,
-    isFavorite: (mealId: string) => ids.includes(mealId),
+    isFavorite: (mealId: string) => idSet.has(mealId),
     toggle: (mealId: string) =>
-      mutation.mutate({ mealId, add: !ids.includes(mealId) }),
-    isPending: mutation.isPending,
-    error: mutation.isError ? mutation.error.message : null,
+      mutation.mutate({ mealId, add: !idSet.has(mealId) }),
+    isError: query.isError,
+    refetch: query.refetch,
+    error: mutation.isError ? mutation.error : null,
     dismiss: () => mutation.reset(),
   };
 }
