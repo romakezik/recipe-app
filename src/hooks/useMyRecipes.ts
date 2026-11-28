@@ -8,11 +8,13 @@ import {
   createRecipe,
   deleteRecipe,
   fetchMyRecipes,
+  fetchRecipeById,
   updateRecipe,
 } from "../lib/recipes";
 import type { RecipeFormValues } from "../lib/recipeSchema";
 
 export const myRecipesKey = ["my-recipes"] as const;
+export const myRecipeItemKey = ["my-recipe"] as const;
 
 export const myRecipesQueryOptions = (userId?: string) =>
   queryOptions({
@@ -25,6 +27,14 @@ export function useMyRecipes(userId?: string) {
   return useQuery(myRecipesQueryOptions(userId));
 }
 
+export function useRecipe(id: string | undefined, userId?: string) {
+  return useQuery({
+    queryKey: [...myRecipeItemKey, id],
+    queryFn: () => fetchRecipeById(id!),
+    enabled: !!id && !!userId,
+  });
+}
+
 export function useDeleteRecipe() {
   const queryClient = useQueryClient();
 
@@ -32,6 +42,7 @@ export function useDeleteRecipe() {
     mutationFn: deleteRecipe,
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: myRecipesKey });
+      queryClient.invalidateQueries({ queryKey: myRecipeItemKey });
     },
   });
 }
@@ -55,6 +66,7 @@ export function useUpdateRecipe() {
       updateRecipe(id, input),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: myRecipesKey });
+      queryClient.invalidateQueries({ queryKey: myRecipeItemKey });
     },
   });
 }
