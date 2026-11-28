@@ -59,3 +59,13 @@ export async function getCategories(signal?: AbortSignal): Promise<string[]> {
     ? data.categories.map((c: { strCategory: string }) => c.strCategory)
     : [];
 }
+
+export async function getRandomMeal(
+  signal?: AbortSignal,
+): Promise<Meal | null> {
+  const res = await fetch(`${BASE}/random.php`, { signal });
+
+  if (!res.ok) throw new Error(`Ошибка ${res.status}`);
+  const data = await res.json();
+  return data.meals?.[0] ? toMeal(data.meals[0]) : null;
+}

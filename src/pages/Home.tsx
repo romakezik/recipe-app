@@ -1,19 +1,79 @@
-import { useQuery, keepPreviousData } from "@tanstack/react-query";
-import { useState } from "react";
-import { searchMeals, getMealByCategory, getCategories } from "../lib/api";
+import { useEffect, useRef, useState } from "react";
+import { useSearchParams } from "react-router";
+import {
+  keepPreviousData,
+  useQuery,
+  useQueryClient,
+} from "@tanstack/react-query";
+import {
+  getCategories,
+  getMealByCategory,
+  getRandomMeal,
+  searchMeals,
+} from "../lib/api";
 import { useDebouncedValue } from "../hooks/useDebouncedValue";
+import { type Meal } from "../lib/meal";
+import { plural } from "../lib/plural";
+import { MealCard, FavoriteCardButton } from "../components/MealCard";
+import { CardGridSkeleton } from "../components/CardSkeleton";
 import MealModalLoader from "../components/MealModalLoader";
-import { useFavorites } from "../hooks/useFavorites";
-import { MealCard } from "../components/MealCard";
+import { CloseIcon, SearchIcon, ShuffleIcon } from "../components/icons";
+import { btnSecondary } from "../components/ui";
 
-function Home() {
-  const [term, setTerm] = useState("");
-  const [selectedCategory, setSelectedCategory] = useState<string | null>(null);
-  const debouncedTerm = useDebouncedValue(term, 300);
+const GRID = "grid grid-cols-2 gap-4 sm:grid-cols-3 sm:gap-5 lg:grid-cols-4";
+const RESULTS_GRID =
+  "grid grid-cols-2 gap-4 sm:grid-cols-3 sm:gap-5 lg:grid-cols-4 xl:grid-cols-5 2xl:grid-cols-6";
+
+const IDEA_COUNT = 4;
+const PAGE_SIZE = 60;
+
+function uniqueMeals(meals: Meal[]): Meal[] {
+  const seen = new Set<string>();
+  return meals.filter((meal) => {
+    if (seen.has(meal.idMeal)) return false;
+    seen.add(meal.idMeal);
+    return true;
+  });
+}
+
+export default function Home() {
+  const [searchParams, setSearchParams] = useSearchParams();
+  const q = searchParams.get("q")?.trim() ?? "";
+  const category = searchParams.get("category") ?? "";
+
+  const [input, setInput] = useState(q);
+  const debouncedInput = useDebouncedValue(input, 300);
   const [selectedId, setSelectedId] = useState<string | null>(null);
+  const [ideaSeed, setIdeaSeed] = useState(0);
+  const [pageState, setPageState] = useState({ key: "", page: 0 });
 
-  const { ids, enabled, isFavorite, toggle, isPending, error, dismiss } =
-    useFavorites();
+  const queryClient = useQueryClient();
+  const resultsRef = useRef<HTMLElement>(null);
+
+  const qRef = useRef(q);
+  useEffect(() => {
+    qRef.current = q;
+  }, [q]);
+
+  useEffect(() => {
+    const next = debouncedInput.trim();
+    if (next !== input.trim()) return;
+    if (next === qRef.current) return;
+    setSearchParams(next ? { q: next } : {}, { replace: true });
+  }, [debouncedInput, input, setSearchParams]);
+
+  useEffect(() => {
+    const onPopState = () => {
+      setInput(new URLSearchParams(window.location.search).get("q") ?? "");
+    };
+    window.addEventListener("popstate", onPopState);
+    return () => window.removeEventListener("popstate", onPopState);
+  }, []);
+
+  const selectCategory = (name: string) => {
+    setInput("");
+    setSearchParams(category === name ? {} : { category: name });
+  };
 
   const { data: categories } = useQuery({
     queryKey: ["categories"],
@@ -21,136 +81,243 @@ function Home() {
     staleTime: Infinity,
   });
 
-  const {
-    data,
-    isPending: isSearchPending,
-    isError,
-    error: searchError,
-    isPlaceholderData,
-  } = useQuery({
-    queryKey: selectedCategory
-      ? ["category", selectedCategory]
-      : ["meals", debouncedTerm],
+  const results = useQuery({
+    queryKey: q ? ["meals", q] : ["category", category],
     queryFn: ({ signal }) =>
-      selectedCategory
-        ? getMealByCategory(selectedCategory, signal)
-        : searchMeals(debouncedTerm, signal),
+      q ? searchMeals(q, signal) : getMealByCategory(category, signal),
+    enabled: q !== "" || category !== "",
     placeholderData: keepPreviousData,
     staleTime: 1000 * 60 * 5,
   });
 
+  const showResults = q !== "" || category !== "";
+
+  const ideas = useQuery({
+    queryKey: ["meal-ideas", ideaSeed],
+    queryFn: async ({ signal }) => {
+      const meals = uniqueMeals(
+        (
+          await Promise.all(
+            Array.from({ length: IDEA_COUNT }, () => getRandomMeal(signal)),
+          )
+        ).filter((meal): meal is Meal => meal !== null),
+      );
+      for (const meal of meals) {
+        queryClient.setQueryData(["meal", meal.idMeal], meal);
+      }
+      return meals;
+    },
+    enabled: !showResults,
+    staleTime: Infinity,
+  });
+
+  const total = results.data?.length ?? 0;
+  const pageCount = Math.max(1, Math.ceil(total / PAGE_SIZE));
+  const queryKey = q || category;
+  const page = pageState.key === queryKey ? pageState.page : 0;
+  const safePage = Math.min(page, pageCount - 1);
+
+  const goToPage = (next: number) => {
+    setPageState({ key: queryKey, page: next });
+    resultsRef.current?.scrollIntoView({ behavior: "smooth", block: "start" });
+  };
+
   return (
-    <div className="mx-auto max-w-3xl p-6">
-      <div className="flex">
-        <h1 className="text-2xl font-bold text-blue-500">Что приготовить?</h1>
-        <p className="ml-auto text-2xl text-red-400">
-          {"\u2665"} {ids.length}
+    <div>
+      <section className="mx-auto max-w-2xl text-center">
+        <h1 className="font-display text-3xl leading-tight font-semibold sm:text-4xl">
+          Что приготовить?
+        </h1>
+        <p className="mt-3 leading-relaxed text-stone-600">
+          Найдите блюдо по названию или выберите категорию. Понравившиеся
+          рецепты можно сохранить в избранное.
         </p>
-      </div>
 
-      {error && (
-        <div
-          role="alert"
-          className="mt-4 flex items-start gap-3 rounded-lg bg-red-100 p-3 text-red-700"
-        >
-          <span className="text-sm">{error}</span>
-          <button
-            type="button"
-            onClick={dismiss}
-            className="ml-auto cursor-pointer text-sm font-bold hover:underline"
-          >
-            Скрыть
-          </button>
-        </div>
-      )}
-
-      <input
-        className="mt-4 w-full rounded-lg border p-3"
-        value={term}
-        onChange={(e) => {
-          setTerm(e.target.value);
-          setSelectedCategory(null);
-        }}
-        placeholder="Найди блюдо: chicken, soup, pasta…"
-      />
-
-      <div className="mt-6">
-        <p className="mb-2 text-sm font-medium text-gray-500">Категории:</p>
-        <div className="flex flex-wrap gap-1.5">
-          {categories?.map((cat) => (
+        <div className="relative mt-6">
+          <SearchIcon className="pointer-events-none absolute top-1/2 left-4 h-5 w-5 -translate-y-1/2 text-stone-400" />
+          <input
+            type="search"
+            value={input}
+            onChange={(e) => setInput(e.target.value)}
+            placeholder="Например: chicken, lasagna, ramen"
+            aria-label="Поиск рецептов по названию"
+            className="w-full rounded-full border border-stone-300 bg-white py-3.5 pr-12 pl-12 text-ink shadow-sm transition-colors placeholder:text-stone-400 focus:border-brand-500 focus:ring-2 focus:ring-brand-200 focus:outline-none"
+          />
+          {input && (
             <button
-              key={cat}
               type="button"
-              onClick={() => {
-                setSelectedCategory(cat);
-                setTerm("");
-              }}
-              className={`cursor-pointer rounded-md border px-2 py-0.5 text-xs font-medium transition-colors ${
-                selectedCategory === cat
-                  ? "border-blue-200 bg-blue-50 text-blue-700"
-                  : "border-gray-200 bg-gray-50 text-gray-600 hover:bg-gray-100"
-              }`}
+              onClick={() => setInput("")}
+              aria-label="Очистить поиск"
+              className="absolute top-1/2 right-3 flex h-8 w-8 -translate-y-1/2 cursor-pointer items-center justify-center rounded-full text-stone-400 transition-colors hover:bg-stone-100 hover:text-ink"
             >
-              {cat}
+              <CloseIcon className="h-4 w-4" />
             </button>
-          ))}
+          )}
         </div>
-      </div>
+      </section>
 
-      {isPlaceholderData && (
-        <p className="mt-2 animate-pulse text-sm text-orange-500">
-          Обновляем...
-        </p>
+      {categories && (
+        <section aria-label="Категории" className="mt-8">
+          <h2 className="text-sm font-medium text-stone-500">Категории</h2>
+          <div className="mt-3 flex flex-wrap gap-2">
+            {categories.map((cat) => {
+              const active = category === cat && q === "";
+              return (
+                <button
+                  key={cat}
+                  type="button"
+                  onClick={() => selectCategory(cat)}
+                  aria-pressed={active}
+                  className={`cursor-pointer rounded-full border px-4 py-1.5 text-sm transition-colors focus-visible:ring-2 focus-visible:ring-brand-500 focus-visible:ring-offset-2 focus-visible:outline-none ${
+                    active
+                      ? "border-brand-600 bg-brand-600 text-white"
+                      : "border-stone-300 bg-white text-stone-700 hover:border-brand-400 hover:text-brand-700"
+                  }`}
+                >
+                  {cat}
+                </button>
+              );
+            })}
+          </div>
+        </section>
       )}
 
-      {isSearchPending && !isPlaceholderData && (
-        <p className="mt-4 text-gray-500">Ищем…</p>
+      {!showResults && (
+        <section aria-label="Случайные рецепты" className="mt-12">
+          <div className="mb-5 flex flex-wrap items-center justify-between gap-x-3 gap-y-2">
+            <h2 className="font-display text-xl">Идеи на сегодня</h2>
+            <button
+              type="button"
+              onClick={() => setIdeaSeed((seed) => seed + 1)}
+              disabled={ideas.isPending}
+              aria-label="Показать другие идеи"
+              className={`${btnSecondary} inline-flex items-center gap-2`}
+            >
+              <ShuffleIcon className="h-4 w-4" />
+              Другие идеи
+            </button>
+          </div>
+
+          {ideas.isPending ? (
+            <CardGridSkeleton count={IDEA_COUNT} grid={GRID} />
+          ) : (
+            ideas.data &&
+            ideas.data.length > 0 && (
+              <ul className={GRID}>
+                {ideas.data.map((m) => (
+                  <MealCard
+                    key={m.idMeal}
+                    meal={m}
+                    onOpen={setSelectedId}
+                    actionButton={
+                      <FavoriteCardButton mealId={m.idMeal} title={m.strMeal} />
+                    }
+                  />
+                ))}
+              </ul>
+            )
+          )}
+        </section>
       )}
 
-      {isError && (
-        <p className="mt-4 text-red-500">Ошибка: {searchError.message}</p>
-      )}
-
-      {data &&
-        data.length === 0 &&
-        !isPlaceholderData &&
-        (debouncedTerm.trim() !== "" || selectedCategory) && (
-          <p className="mt-4 text-center font-medium text-gray-500">
-            Ничего не найдено. Попробуйте изменить запрос.
-          </p>
-        )}
-
-      {data && (
-        <ul className="mt-4 grid grid-cols-2 gap-4 sm:grid-cols-3">
-          {data.map((m) => {
-            const fav = isFavorite(m.idMeal);
-            return (
-              <MealCard
-                key={m.idMeal}
-                meal={m}
-                onOpen={setSelectedId}
-                actionButton={
-                  enabled ? (
-                    <button
-                      type="button"
-                      onClick={() => toggle(m.idMeal)}
-                      disabled={isPending}
-                      aria-pressed={fav}
-                      aria-label={fav ? "Убрать из избранного" : "В избранное"}
-                      className={`absolute bottom-6 right-2 z-10 cursor-pointer rounded font-bold transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-300 disabled:cursor-not-allowed disabled:opacity-50 ${
-                        fav
-                          ? "text-red-500 hover:text-black"
-                          : "text-gray-500 hover:text-black"
-                      }`}
-                    >
-                      {fav ? "\u2665" : "\u2661"}
-                    </button>
-                  ) : null
-                }
-              />
-            );
-          })}
-        </ul>
+      {showResults && (
+        <section
+          aria-label="Результаты"
+          className="mt-12 scroll-mt-24"
+          ref={resultsRef}
+        >
+          {results.isPending ? (
+            <CardGridSkeleton count={8} />
+          ) : results.isError ? (
+            <div className="mx-auto max-w-xl rounded-2xl bg-white px-6 py-10 text-center shadow-sm ring-1 ring-stone-200/70">
+              <h2 className="font-display text-xl">
+                Не удалось загрузить рецепты
+              </h2>
+              <p className="mt-2 text-sm text-stone-500">
+                Проверьте соединение и попробуйте ещё раз.
+              </p>
+              <button
+                type="button"
+                onClick={() => results.refetch()}
+                className={`${btnSecondary} mt-5`}
+              >
+                Попробовать снова
+              </button>
+            </div>
+          ) : results.data.length === 0 ? (
+            <div className="mx-auto max-w-xl rounded-2xl border border-dashed border-stone-300 bg-white/60 px-6 py-12 text-center">
+              <h2 className="font-display text-xl">Ничего не нашлось</h2>
+              <p className="mt-2 text-sm text-stone-600">
+                {q ? (
+                  <>
+                    По запросу «{q}» в базе блюд нет. База англоязычная —
+                    попробуйте, например, «chicken» или выберите категорию.
+                  </>
+                ) : (
+                  "В этой категории пока нет блюд."
+                )}
+              </p>
+            </div>
+          ) : (
+            <>
+              <div className="mb-5 flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1">
+                <h2 className="font-display text-xl">
+                  {q ? `По запросу «${q}»` : category}
+                </h2>
+                <p className="text-sm text-stone-500">
+                  {total} {plural(total, "рецепт", "рецепта", "рецептов")}
+                </p>
+              </div>
+              <ul
+                className={`${RESULTS_GRID} transition-opacity ${
+                  results.isFetching && !results.isPending ? "opacity-60" : ""
+                }`}
+              >
+                {results.data
+                  .slice(safePage * PAGE_SIZE, (safePage + 1) * PAGE_SIZE)
+                  .map((m) => (
+                    <MealCard
+                      key={m.idMeal}
+                      meal={m}
+                      onOpen={setSelectedId}
+                      actionButton={
+                        <FavoriteCardButton
+                          mealId={m.idMeal}
+                          title={m.strMeal}
+                        />
+                      }
+                    />
+                  ))}
+              </ul>
+              {pageCount > 1 && (
+                <nav
+                  aria-label="Страницы результатов"
+                  className="mt-8 flex items-center justify-center gap-4"
+                >
+                  <button
+                    type="button"
+                    onClick={() => goToPage(safePage - 1)}
+                    disabled={safePage === 0}
+                    className={`${btnSecondary} disabled:opacity-40`}
+                  >
+                    Назад
+                  </button>
+                  <span className="text-sm text-stone-500">
+                    Страница {safePage + 1} из {pageCount}
+                  </span>
+                  <button
+                    type="button"
+                    onClick={() => goToPage(safePage + 1)}
+                    disabled={safePage === pageCount - 1}
+                    className={`${btnSecondary} disabled:opacity-40`}
+                  >
+                    Вперёд
+                  </button>
+                </nav>
+              )}
+            </>
+          )}
+        </section>
       )}
 
       {selectedId && (
@@ -159,5 +326,3 @@ function Home() {
     </div>
   );
 }
-
-export default Home;
