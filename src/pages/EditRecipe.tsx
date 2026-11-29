@@ -1,44 +1,56 @@
 import { Link, useNavigate, useParams } from "react-router";
 import { RecipeForm } from "../components/RecipeForm";
+import EmptyState from "../components/EmptyState";
 import { useAuth } from "../hooks/useAuth";
-import { useMyRecipes, useUpdateRecipe } from "../hooks/useMyRecipes";
+import { useRecipe, useUpdateRecipe } from "../hooks/useMyRecipes";
 import { toRecipeFormValues } from "../lib/meal";
 import type { RecipeFormValues } from "../lib/recipeSchema";
+import { btnPrimary } from "../components/ui";
 
 export default function EditRecipe() {
   const { id } = useParams<{ id: string }>();
   const { user } = useAuth();
   const navigate = useNavigate();
 
-  const { data: meals, isPending, isError, error } = useMyRecipes(user?.id);
+  const { data: meal, isPending, isError } = useRecipe(id, user?.id);
   const mutation = useUpdateRecipe();
 
   if (isPending) {
     return (
-      <div className="p-6 text-center text-gray-500">Загрузка рецепта...</div>
+      <div className="flex justify-center py-16" role="status">
+        <span
+          aria-hidden="true"
+          className="h-2 w-40 animate-pulse rounded-full bg-stone-300"
+        />
+      </div>
     );
   }
 
   if (isError) {
     return (
-      <div className="p-6 text-center text-red-500">
-        Ошибка загрузки: {error.message}
-      </div>
+      <EmptyState
+        title="Не удалось загрузить рецепт"
+        text="Проверьте соединение и попробуйте ещё раз."
+        action={
+          <Link to="/my-recipes" className={btnPrimary}>
+            К моим рецептам
+          </Link>
+        }
+      />
     );
   }
 
-  const meal = meals.find((m) => m.idMeal === id);
-
   if (!meal) {
     return (
-      <div className="mx-auto mt-10 max-w-3xl p-6 text-center">
-        <h2 className="mb-4 text-2xl font-bold text-gray-700">
-          Рецепт не найден
-        </h2>
-        <Link to="/my-recipes" className="text-blue-500 hover:underline">
-          Вернуться к моим рецептам
-        </Link>
-      </div>
+      <EmptyState
+        title="Рецепт не найден"
+        text="Возможно, он удалён или ссылка неверная."
+        action={
+          <Link to="/my-recipes" className={btnPrimary}>
+            К моим рецептам
+          </Link>
+        }
+      />
     );
   }
 
@@ -53,9 +65,13 @@ export default function EditRecipe() {
     <RecipeForm
       heading="Редактировать рецепт"
       submitLabel="Сохранить изменения"
-      pendingLabel="Сохранение..."
+      pendingLabel="Сохраняем…"
       isPending={mutation.isPending}
-      error={mutation.isError ? mutation.error.message : null}
+      error={
+        mutation.isError
+          ? "Не удалось сохранить рецепт. Попробуйте ещё раз."
+          : null
+      }
       defaultValues={toRecipeFormValues(meal)}
       onSubmit={onSubmit}
     />

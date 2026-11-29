@@ -15,11 +15,15 @@ export default function NewRecipe() {
 
   return (
     <RecipeForm
-      heading="Создать рецепт"
+      heading="Новый рецепт"
       submitLabel="Сохранить рецепт"
-      pendingLabel="Сохранение..."
+      pendingLabel="Сохраняем…"
       isPending={mutation.isPending}
-      error={mutation.isError ? mutation.error.message : null}
+      error={
+        mutation.isError
+          ? "Не удалось сохранить рецепт. Попробуйте ещё раз."
+          : null
+      }
       onSubmit={onSubmit}
     />
   );
