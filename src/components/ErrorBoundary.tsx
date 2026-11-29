@@ -1,4 +1,5 @@
 import { Component, type ErrorInfo, type ReactNode } from "react";
+import { btnPrimary } from "./ui";
 
 interface Props {
   children: ReactNode;
@@ -30,18 +31,15 @@ export default class ErrorBoundary extends Component<Props, State> {
 
     return (
       <div className="mx-auto mt-16 max-w-md p-6 text-center">
-        <p className="text-5xl font-bold text-red-500">Упс</p>
-        <h1 className="mt-4 text-2xl font-bold text-gray-800">
-          Что-то пошло не так
-        </h1>
-        <p className="mt-2 text-gray-600">
+        <h1 className="font-display text-2xl">Что-то пошло не так</h1>
+        <p className="mt-2 leading-relaxed text-stone-600">
           Приложение столкнулось с непредвиденной ошибкой. Перезагрузка обычно
           решает проблему — ваши данные на сервере не пострадали.
         </p>
         <button
           type="button"
           onClick={this.handleReload}
-          className="mt-6 cursor-pointer rounded-lg bg-blue-500 px-4 py-2 font-bold text-white transition-colors hover:bg-blue-600"
+          className={`${btnPrimary} mt-6`}
         >
           Перезагрузить страницу
         </button>

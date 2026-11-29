@@ -1,19 +1,15 @@
 import { Link } from "react-router";
+import { btnPrimary } from "./ui";
 
 export default function NotFound() {
   return (
-    <div className="mx-auto mt-16 max-w-md p-6 text-center">
-      <p className="text-6xl font-bold text-blue-500">404</p>
-      <h1 className="mt-4 text-2xl font-bold text-gray-800">
-        Страница не найдена
-      </h1>
-      <p className="mt-2 text-gray-600">
-        Такого адреса нет. Возможно, ссылка устарела или в ней опечатка.
+    <div className="mx-auto max-w-md py-16 text-center">
+      <p className="font-display text-6xl font-semibold text-brand-600">404</p>
+      <h1 className="mt-4 font-display text-2xl">Страница не найдена</h1>
+      <p className="mt-2 text-stone-600">
+        Такого адреса нет — возможно, ссылка устарела или в ней опечатка.
       </p>
-      <Link
-        to="/"
-        className="mt-6 inline-block rounded-lg bg-blue-500 px-4 py-2 font-bold text-white transition-colors hover:bg-blue-600"
-      >
+      <Link to="/" className={`${btnPrimary} mt-6 inline-block`}>
         Вернуться к поиску
       </Link>
     </div>
