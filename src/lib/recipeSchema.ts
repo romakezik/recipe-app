@@ -4,13 +4,6 @@ export const CATEGORIES = ["Chicken", "Beef", "Dessert", "Vegetarian"] as const;
 
 export type RecipeCategory = (typeof CATEGORIES)[number];
 
-export const CATEGORY_LABELS: Record<RecipeCategory, string> = {
-  Chicken: "Курица",
-  Beef: "Говядина",
-  Dessert: "Десерт",
-  Vegetarian: "Вегетарианское",
-};
-
 export const recipeSchema = z.object({
   title: z
     .string()

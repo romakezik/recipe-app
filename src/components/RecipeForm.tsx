@@ -2,10 +2,10 @@ import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import {
   CATEGORIES,
-  CATEGORY_LABELS,
   recipeSchema,
   type RecipeFormValues,
 } from "../lib/recipeSchema";
+import { btnPrimary, inputClass } from "./ui";
 
 interface Props {
   heading: string;
@@ -16,6 +16,8 @@ interface Props {
   defaultValues?: RecipeFormValues;
   onSubmit: (data: RecipeFormValues) => void;
 }
+
+const fieldError = "mt-1.5 text-sm text-red-600";
 
 export function RecipeForm({
   heading,
@@ -36,70 +38,146 @@ export function RecipeForm({
   });
 
   return (
-    <div className="max-w-xl mx-auto mt-10 p-6 bg-white rounded-lg shadow">
-      <h1 className="text-2xl font-bold mb-6">{heading}</h1>
+    <div className="mx-auto max-w-xl">
+      <h1 className="font-display text-2xl sm:text-3xl">{heading}</h1>
 
-      <form onSubmit={handleSubmit(onSubmit)} className="flex flex-col gap-4">
+      <form
+        onSubmit={handleSubmit(onSubmit)}
+        noValidate
+        className="mt-6 flex flex-col gap-5 rounded-2xl bg-white p-6 shadow-sm ring-1 ring-stone-200/70 sm:p-8"
+      >
         <div>
-          <label className="block text-sm font-medium mb-1">Название</label>
-          <input {...register("title")} className="w-full p-2 border rounded" />
+          <label
+            htmlFor="recipe-title"
+            className="mb-1.5 block text-sm font-medium"
+          >
+            Название
+          </label>
+          <input
+            id="recipe-title"
+            type="text"
+            placeholder="Борщ с черносливом"
+            {...register("title")}
+            aria-invalid={!!errors.title}
+            aria-describedby={errors.title ? "recipe-title-error" : undefined}
+            className={inputClass}
+          />
           {errors.title && (
-            <p className="text-red-500 text-sm">{errors.title.message}</p>
+            <p id="recipe-title-error" role="alert" className={fieldError}>
+              {errors.title.message}
+            </p>
           )}
         </div>
 
         <div>
-          <label className="block text-sm font-medium mb-1">Категория</label>
-          <select
-            {...register("category")}
-            className="w-full p-2 border rounded"
+          <label
+            htmlFor="recipe-category"
+            className="mb-1.5 block text-sm font-medium"
           >
-            <option value="">Выберите...</option>
+            Категория
+          </label>
+          <select
+            id="recipe-category"
+            {...register("category")}
+            aria-invalid={!!errors.category}
+            aria-describedby={
+              errors.category ? "recipe-category-error" : undefined
+            }
+            className={inputClass}
+          >
+            <option value="">Выберите…</option>
             {CATEGORIES.map((c) => (
               <option key={c} value={c}>
-                {CATEGORY_LABELS[c]}
+                {c}
               </option>
             ))}
           </select>
           {errors.category && (
-            <p className="text-red-500 text-sm">{errors.category.message}</p>
+            <p id="recipe-category-error" role="alert" className={fieldError}>
+              {errors.category.message}
+            </p>
           )}
         </div>
 
         <div>
-          <label className="block text-sm font-medium mb-1">
-            Ингредиенты (каждый с новой строки)
+          <label
+            htmlFor="recipe-ingredients"
+            className="mb-1.5 block text-sm font-medium"
+          >
+            Ингредиенты
           </label>
+          <p
+            id="recipe-ingredients-hint"
+            className="mb-1.5 text-xs text-stone-500"
+          >
+            Каждый ингредиент — с новой строки
+          </p>
           <textarea
+            id="recipe-ingredients"
+            rows={5}
+            placeholder={"Соль\nПерец\nКурица"}
             {...register("ingredients")}
-            className="w-full p-2 border rounded h-24"
-            placeholder="Соль&#10;Перец&#10;Курица"
+            aria-invalid={!!errors.ingredients}
+            aria-describedby={
+              [
+                "recipe-ingredients-hint",
+                errors.ingredients ? "recipe-ingredients-error" : "",
+              ]
+                .filter(Boolean)
+                .join(" ") || undefined
+            }
+            className={inputClass}
           />
           {errors.ingredients && (
-            <p className="text-red-500 text-sm">{errors.ingredients.message}</p>
+            <p
+              id="recipe-ingredients-error"
+              role="alert"
+              className={fieldError}
+            >
+              {errors.ingredients.message}
+            </p>
           )}
         </div>
 
         <div>
-          <label className="block text-sm font-medium mb-1">Инструкция</label>
+          <label
+            htmlFor="recipe-instructions"
+            className="mb-1.5 block text-sm font-medium"
+          >
+            Инструкция
+          </label>
           <textarea
+            id="recipe-instructions"
+            rows={7}
+            placeholder="Как готовить: шаги, время, температуры…"
             {...register("instructions")}
-            className="w-full p-2 border rounded h-32"
+            aria-invalid={!!errors.instructions}
+            aria-describedby={
+              errors.instructions ? "recipe-instructions-error" : undefined
+            }
+            className={inputClass}
           />
           {errors.instructions && (
-            <p className="text-red-500 text-sm">
+            <p
+              id="recipe-instructions-error"
+              role="alert"
+              className={fieldError}
+            >
               {errors.instructions.message}
             </p>
           )}
         </div>
 
-        {error && <p className="text-red-500 text-sm">Ошибка: {error}</p>}
+        {error && (
+          <p
+            role="alert"
+            className="rounded-lg bg-red-50 px-3.5 py-2.5 text-sm text-red-700"
+          >
+            {error}
+          </p>
+        )}
 
-        <button
-          type="submit"
-          disabled={isPending}
-          className="bg-blue-500 text-white p-2 rounded hover:bg-blue-600 disabled:opacity-50"
-        >
+        <button type="submit" disabled={isPending} className={btnPrimary}>
           {isPending ? pendingLabel : submitLabel}
         </button>
       </form>
