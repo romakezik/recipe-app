@@ -1,6 +1,5 @@
 import { describe, it, expect } from "vitest";
 import { mealMeta, toIngredients, toMeal, toRecipeFormValues } from "./meal";
-import { parseIngredients } from "./recipeSchema";
 
 describe("toIngredients", () => {
   it("собирает полный список из 20 ингредиентов", () => {
@@ -120,11 +119,11 @@ describe("toRecipeFormValues", () => {
     expect(values.title).toBe("Борщ");
     expect(values.category).toBe("Beef");
     expect(values.instructions).toBe("Варить.");
-    expect(values.ingredients).toBe("Свёкла\nКапуста");
+    expect(values.ingredients).toEqual(["Свёкла", "Капуста"]);
   });
 
-  it("round-trip: ингредиенты переживают join → parse без потерь", () => {
-    const values = toRecipeFormValues(meal);
-    expect(parseIngredients(values.ingredients)).toEqual(meal.ingredients);
+  it("пустой список ингредиентов даёт одну пустую строку", () => {
+    const values = toRecipeFormValues({ ...meal, ingredients: [] });
+    expect(values.ingredients).toEqual([""]);
   });
 });

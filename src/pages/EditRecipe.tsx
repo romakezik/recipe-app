@@ -26,11 +26,15 @@ export default function EditRecipe() {
     );
   }
 
-  if (isError) {
+  if (isError || !meal) {
     return (
       <EmptyState
-        title="Не удалось загрузить рецепт"
-        text="Проверьте соединение и попробуйте ещё раз."
+        title={isError ? "Не удалось загрузить рецепт" : "Рецепт не найден"}
+        text={
+          isError
+            ? "Проверьте соединение и попробуйте ещё раз."
+            : "Возможно, он удалён или ссылка неверная."
+        }
         action={
           <Link to="/my-recipes" className={btnPrimary}>
             К моим рецептам
@@ -40,23 +44,13 @@ export default function EditRecipe() {
     );
   }
 
-  if (!meal) {
-    return (
-      <EmptyState
-        title="Рецепт не найден"
-        text="Возможно, он удалён или ссылка неверная."
-        action={
-          <Link to="/my-recipes" className={btnPrimary}>
-            К моим рецептам
-          </Link>
-        }
-      />
-    );
-  }
-
-  const onSubmit = (data: RecipeFormValues) => {
+  const handleSubmit = (
+    data: RecipeFormValues,
+    imageBlob: Blob | null,
+    removeImage: boolean,
+  ) => {
     mutation.mutate(
-      { id: meal.idMeal, input: data },
+      { id: meal.idMeal, data, imageBlob, removeImage },
       { onSuccess: () => navigate("/my-recipes") },
     );
   };
@@ -73,7 +67,8 @@ export default function EditRecipe() {
           : null
       }
       defaultValues={toRecipeFormValues(meal)}
-      onSubmit={onSubmit}
+      defaultImageUrl={meal.strMealThumb}
+      onSubmit={handleSubmit}
     />
   );
 }

@@ -1,10 +1,10 @@
 import { describe, it, expect } from "vitest";
-import { CATEGORIES, parseIngredients, recipeSchema } from "./recipeSchema";
+import { recipeSchema } from "./recipeSchema";
 
 const base = {
   title: "Курица карри",
-  category: "Chicken",
-  ingredients: "Соль\nПерец",
+  category: "Основное",
+  ingredients: ["Соль", "Перец"],
   instructions: "Обжарить и подать.",
 };
 
@@ -19,64 +19,72 @@ describe("recipeSchema — границы", () => {
   const titleCases: Array<[string, boolean]> = [
     ["", false],
     [" ", false],
-    ["   \n ", false],
     ["a", true],
     ["a".repeat(100), true],
     ["a".repeat(101), false],
   ];
-
   it.each(titleCases)("title %j → %s", (title, expected) => {
     expect(passes({ title })).toBe(expected);
   });
 
+  const categoryCases: Array<[string, boolean]> = [
+    ["", false],
+    ["   ", false],
+    ["Основное", true],
+    ["Мой произвольный тег", true],
+    ["a".repeat(40), true],
+    ["a".repeat(41), false],
+  ];
+  it.each(categoryCases)("category %j → %s", (category, expected) => {
+    expect(passes({ category })).toBe(expected);
+  });
+
   const instructionCases: Array<[string, boolean]> = [
     ["", false],
-    [" ", false],
-    ["a".repeat(1999), true],
+    ["   ", false],
     ["a".repeat(2000), true],
     ["a".repeat(2001), false],
   ];
+  it.each(instructionCases)("instructions %j → %s", (instructions, expected) => {
+    expect(passes({ instructions })).toBe(expected);
+  });
 
-  it.each(instructionCases)(
-    "instructions %j → %s",
-    (instructions, expected) => {
-      expect(passes({ instructions })).toBe(expected);
-    },
-  );
-
-  const ingredientCases: Array<[string, boolean]> = [
-    ["", false],
-    [" ", false],
-    ["\n \n", false],
-    ["Соль\n \n", true],
+  const ingredientCases: Array<[string[], boolean]> = [
+    [["Соль"], true],
+    [["Соль", " "], false],
+    [[""], false],
+    [[], false],
+    [["a".repeat(80)], true],
+    [["a".repeat(81)], false],
+    [Array(40).fill("Соль"), true],
+    [Array(41).fill("Соль"), false],
   ];
-
   it.each(ingredientCases)("ingredients %j → %s", (ingredients, expected) => {
     expect(passes({ ingredients })).toBe(expected);
   });
 
-  it("category: пустая строка и значение вне списка отклоняются", () => {
-    expect(passes({ category: "" })).toBe(false);
-    expect(passes({ category: "Pizza" })).toBe(false);
-    expect(passes({ category: "chicken" })).toBe(false);
-  });
-
-  it("category: каждый вариант из списка проходит", () => {
-    for (const category of CATEGORIES) {
-      expect(passes({ category })).toBe(true);
-    }
-  });
-
-  it("обрезает пробелы по краям до проверок", () => {
+  it("обрезает пробелы до проверок", () => {
     const result = recipeSchema.safeParse({
       ...base,
       title: "  Борщ  ",
+      category: "  Обед  ",
+      ingredients: ["  Свёкла  ", "  "],
       instructions: "  Варить.  ",
     });
-    expect(result.success).toBe(true);
-    if (result.success) {
-      expect(result.data.title).toBe("Борщ");
-      expect(result.data.instructions).toBe("Варить.");
+    expect(result.success).toBe(false);
+    const ok = recipeSchema.safeParse({
+      ...base,
+      title: "  Борщ  ",
+      category: "  Обед  ",
+      ingredients: ["  Свёкла  "],
+      instructions: "  Варить.  ",
+    });
+    expect(ok.success).toBe(true);
+    if (ok.success) {
+      expect(ok.data.title).toBe("Борщ");
+      expect(ok.data.category).toBe("Обед");
+      expect(ok.data.ingredients).toEqual(["Свёкла"]);
+      expect(ok.data.instructions).toBe("Варить.");
     }
   });
 
@@ -86,24 +94,5 @@ describe("recipeSchema — границы", () => {
     if (!result.success) {
       expect(result.error.issues[0].message).toBe("Введите название");
     }
-  });
-});
-
-describe("parseIngredients", () => {
-  it("разбивает построчно и выкидывает пустые строки", () => {
-    expect(parseIngredients("Соль\n \nПерец\n\n")).toEqual(["Соль", "Перец"]);
-  });
-
-  it("обрезает пробелы внутри строк", () => {
-    expect(parseIngredients("  Курица  \n\tЛук\t")).toEqual(["Курица", "Лук"]);
-  });
-
-  it("пустой и пробельный ввод дают пустой массив", () => {
-    expect(parseIngredients("")).toEqual([]);
-    expect(parseIngredients("   \n  \n")).toEqual([]);
-  });
-
-  it("сохраняет порядок и дубликаты как ввёл пользователь", () => {
-    expect(parseIngredients("Лук\nСоль\nЛук")).toEqual(["Лук", "Соль", "Лук"]);
   });
 });

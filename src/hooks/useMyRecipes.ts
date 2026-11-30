@@ -12,6 +12,7 @@ import {
   updateRecipe,
 } from "../lib/recipes";
 import type { RecipeFormValues } from "../lib/recipeSchema";
+import { useAuth } from "./useAuth";
 
 export const myRecipesKey = ["my-recipes"] as const;
 export const myRecipeItemKey = ["my-recipe"] as const;
@@ -47,23 +48,38 @@ export function useDeleteRecipe() {
   });
 }
 
+interface CreateInput {
+  data: RecipeFormValues;
+  imageBlob: Blob | null;
+}
+
 export function useCreateRecipe() {
+  const { user } = useAuth();
   const queryClient = useQueryClient();
 
   return useMutation({
-    mutationFn: (input: RecipeFormValues) => createRecipe(input),
+    mutationFn: ({ data, imageBlob }: CreateInput) =>
+      createRecipe(data, imageBlob, user!.id),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: myRecipesKey });
     },
   });
 }
 
+interface UpdateInput {
+  id: string;
+  data: RecipeFormValues;
+  imageBlob: Blob | null;
+  removeImage: boolean;
+}
+
 export function useUpdateRecipe() {
+  const { user } = useAuth();
   const queryClient = useQueryClient();
 
   return useMutation({
-    mutationFn: ({ id, input }: { id: string; input: RecipeFormValues }) =>
-      updateRecipe(id, input),
+    mutationFn: ({ id, data, imageBlob, removeImage }: UpdateInput) =>
+      updateRecipe(id, data, imageBlob, removeImage, user!.id),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: myRecipesKey });
       queryClient.invalidateQueries({ queryKey: myRecipeItemKey });

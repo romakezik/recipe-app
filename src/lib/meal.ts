@@ -58,15 +58,15 @@ export function toOwnMeal(row: RecipeRow): Meal {
     strArea: "",
     strInstructions: row.instructions,
     ingredients: row.ingredients,
-    strMealThumb: null,
+    strMealThumb: row.image_url ?? null,
   };
 }
 
 export function toRecipeFormValues(meal: Meal): RecipeFormValues {
   return {
     title: meal.strMeal,
-    category: meal.strCategory as RecipeFormValues["category"],
-    ingredients: meal.ingredients.join("\n"),
+    category: meal.strCategory,
+    ingredients: meal.ingredients.length > 0 ? meal.ingredients : [""],
     instructions: meal.strInstructions,
   };
 }

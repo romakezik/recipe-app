@@ -1,8 +1,16 @@
 import { z } from "zod";
 
-export const CATEGORIES = ["Chicken", "Beef", "Dessert", "Vegetarian"] as const;
-
-export type RecipeCategory = (typeof CATEGORIES)[number];
+export const CATEGORY_SUGGESTIONS = [
+  "Завтрак",
+  "Обед",
+  "Ужин",
+  "Десерт",
+  "Выпечка",
+  "Салаты",
+  "Супы",
+  "Закуски",
+  "Основное",
+] as const;
 
 export const recipeSchema = z.object({
   title: z
@@ -10,8 +18,21 @@ export const recipeSchema = z.object({
     .trim()
     .min(1, "Введите название")
     .max(100, "Максимум 100 символов"),
-  category: z.enum(CATEGORIES, { error: "Выберите категорию" }),
-  ingredients: z.string().trim().min(1, "Введите хотя бы один ингредиент"),
+  category: z
+    .string()
+    .trim()
+    .min(1, "Введите категорию")
+    .max(40, "Максимум 40 символов"),
+  ingredients: z
+    .array(
+      z
+        .string()
+        .trim()
+        .min(1, "Введите ингредиент или удалите строку")
+        .max(80, "Максимум 80 символов"),
+    )
+    .min(1, "Добавьте хотя бы один ингредиент")
+    .max(40, "Максимум 40 ингредиентов"),
   instructions: z
     .string()
     .trim()
@@ -20,10 +41,3 @@ export const recipeSchema = z.object({
 });
 
 export type RecipeFormValues = z.infer<typeof recipeSchema>;
-
-export function parseIngredients(raw: string): string[] {
-  return raw
-    .split("\n")
-    .map((line) => line.trim())
-    .filter(Boolean);
-}
