@@ -105,7 +105,7 @@ export default function MyRecipes() {
       {meals.length === 0 ? (
         <EmptyState
           title="Своих рецептов пока нет"
-          text="Создайте первый: он сохранится в Supabase и будет виден только вам — доступ ограничен на уровне базы (RLS)."
+          text="Создайте первый, сохраните вкус прямо здесь"
           action={
             <Link to="/my-recipes/new" className={btnPrimary}>
               Создать рецепт

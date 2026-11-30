@@ -76,7 +76,7 @@ export default function Register() {
       <div className="rounded-2xl bg-white p-6 shadow-sm ring-1 ring-stone-200/70 sm:p-8">
         <h1 className="font-display text-2xl">Регистрация</h1>
         <p className="mt-2 text-sm text-stone-500">
-          Создайте аккаунт и запечатлейте свои вкусы.
+          Создайте аккаунт и запечатлите свои вкусы.
         </p>
 
         <form onSubmit={handleRegister} className="mt-6 flex flex-col gap-4">

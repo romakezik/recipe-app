@@ -82,7 +82,7 @@ export default function App() {
   return (
     <div className="flex min-h-screen flex-col">
       <header className="sticky top-0 z-40 border-b border-stone-200 bg-white/95 backdrop-blur">
-        <nav className="mx-auto flex w-full max-w-[1440px] flex-wrap items-center gap-x-2 gap-y-1.5 px-4 py-3 sm:px-6 lg:px-8">
+        <nav className="mx-auto flex w-full max-w-360 flex-wrap items-center gap-x-2 gap-y-1.5 px-4 py-3 sm:px-6 lg:px-8">
           <Link
             to="/"
             className="font-display text-lg font-semibold tracking-tight text-ink"
@@ -143,7 +143,7 @@ export default function App() {
           role="alert"
           className="border-b border-red-200 bg-red-50 py-2.5 text-sm text-red-800"
         >
-          <div className="mx-auto flex w-full max-w-[1440px] items-center gap-3 px-4 sm:px-6 lg:px-8">
+          <div className="mx-auto flex w-full max-w-360 items-center gap-3 px-4 sm:px-6 lg:px-8">
             <span>{signOutError}</span>
             <button
               type="button"
@@ -156,7 +156,7 @@ export default function App() {
         </div>
       )}
 
-      <main className="mx-auto w-full max-w-[1440px] flex-1 px-4 py-8 sm:px-6 sm:py-10 lg:px-8">
+      <main className="mx-auto w-full max-w-360 flex-1 px-4 py-8 sm:px-6 sm:py-10 lg:px-8">
         <Routes>
           <Route path="/" element={<Home />} />
           <Route path="/favorites" element={<Favorites />} />

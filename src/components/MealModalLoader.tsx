@@ -31,7 +31,7 @@ export default function MealModalLoader({ id, onClose }: Props) {
         className="w-full max-w-2xl p-0"
       >
         <div aria-hidden="true" className="animate-pulse">
-          <div className="aspect-[8/5] w-full bg-stone-200/70" />
+          <div className="aspect-8/5 w-full bg-stone-200/70" />
           <div className="space-y-3 p-8">
             <div className="h-7 w-2/3 rounded bg-stone-200/70" />
             <div className="h-4 w-1/3 rounded bg-stone-200/70" />

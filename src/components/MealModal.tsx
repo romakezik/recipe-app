@@ -23,7 +23,7 @@ export default function MealModal({ meal, onClose, actionButton }: Props) {
         alt={meal.strMeal}
         width={672}
         height={420}
-        className="aspect-[8/5] w-full object-cover"
+        className="aspect-8/5 w-full object-cover"
       />
 
       <div className="p-5 sm:p-8">
