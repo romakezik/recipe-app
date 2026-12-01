@@ -62,15 +62,13 @@ export async function createRecipe(
     imageUrl = await uploadImage(userId, imageBlob);
   }
 
-  const { error } = await getSupabase()
-    .from("recipes")
-    .insert({
-      title: input.title,
-      category: input.category,
-      ingredients: input.ingredients,
-      instructions: input.instructions,
-      image_url: imageUrl,
-    });
+  const { error } = await getSupabase().from("recipes").insert({
+    title: input.title,
+    category: input.category,
+    ingredients: input.ingredients,
+    instructions: input.instructions,
+    image_url: imageUrl,
+  });
 
   if (error) {
     if (imageUrl) await deleteImageByUrl(imageUrl).catch(() => {});

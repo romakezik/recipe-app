@@ -65,7 +65,9 @@ export function RecipeForm({
   const rows = useWatch({ control, name: "ingredients" }) ?? [];
 
   const [imageFile, setImageFile] = useState<File | null>(null);
-  const [imagePreview, setImagePreview] = useState<string | null>(defaultImageUrl);
+  const [imagePreview, setImagePreview] = useState<string | null>(
+    defaultImageUrl,
+  );
   const [removeImage, setRemoveImage] = useState(false);
   const [imageError, setImageError] = useState("");
   const [compressing, setCompressing] = useState(false);
@@ -81,8 +83,7 @@ export function RecipeForm({
 
   const rowErrors =
     (errors.ingredients as unknown as
-      | ({ message?: string } | undefined)[]
-      | undefined) ?? [];
+      ({ message?: string } | undefined)[] | undefined) ?? [];
   const ingredientsError = (
     errors.ingredients as { root?: { message?: string } } | undefined
   )?.root?.message;
@@ -111,7 +112,10 @@ export function RecipeForm({
   };
 
   const removeIngredient = (index: number) => {
-    setRows(rows.length === 1 ? [""] : rows.filter((_, i) => i !== index), true);
+    setRows(
+      rows.length === 1 ? [""] : rows.filter((_, i) => i !== index),
+      true,
+    );
   };
 
   const handleIngredientKeyDown = (

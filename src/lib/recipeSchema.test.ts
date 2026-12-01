@@ -45,9 +45,12 @@ describe("recipeSchema — границы", () => {
     ["a".repeat(2000), true],
     ["a".repeat(2001), false],
   ];
-  it.each(instructionCases)("instructions %j → %s", (instructions, expected) => {
-    expect(passes({ instructions })).toBe(expected);
-  });
+  it.each(instructionCases)(
+    "instructions %j → %s",
+    (instructions, expected) => {
+      expect(passes({ instructions })).toBe(expected);
+    },
+  );
 
   const ingredientCases: Array<[string[], boolean]> = [
     [["Соль"], true],
