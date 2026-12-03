@@ -1,25 +1,27 @@
-import { useState, type FormEvent } from "react";
+import { useState, type SubmitEvent } from "react";
 import { Link, useNavigate } from "react-router";
 import { getSupabase, isSupabaseConfigured } from "../lib/supabase";
 import { authErrorMessage } from "../lib/authErrors";
 import { btnPrimary, inputClass } from "../components/ui";
 
+const DEMO_EMAIL = "demo@recipe.app";
+const DEMO_PASSWORD = "demo12345";
+
 export default function Login() {
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [error, setError] = useState("");
-  const [pending, setPending] = useState(false);
+  const [pending, setPending] = useState<"form" | "demo" | null>(null);
   const navigate = useNavigate();
 
-  const handleLogin = async (e: FormEvent<HTMLFormElement>) => {
-    e.preventDefault();
-    setPending(true);
-    setError("");
-
+  const authenticate = async (
+    email: string,
+    password: string,
+    demo = false,
+  ) => {
     if (!isSupabaseConfigured) {
       setError(authErrorMessage(null));
-      setPending(false);
-      return;
+      return false;
     }
 
     try {
@@ -29,15 +31,43 @@ export default function Login() {
       });
 
       if (authError) {
-        setError(authErrorMessage(authError));
-        return;
+        setError(
+          demo
+            ? "Демо-аккаунт пока недоступен. Попробуйте позже или войдите со своим аккаунтом."
+            : authErrorMessage(authError),
+        );
+        return false;
       }
 
-      navigate("/my-recipes");
+      return true;
     } catch {
       setError("Не удалось подключиться к серверу. Проверьте интернет.");
-    } finally {
-      setPending(false);
+      return false;
+    }
+  };
+
+  const handleLogin = async (e: SubmitEvent<HTMLFormElement>) => {
+    e.preventDefault();
+    setPending("form");
+    setError("");
+
+    const ok = await authenticate(email, password);
+    if (ok) {
+      navigate("/my-recipes");
+    } else {
+      setPending(null);
+    }
+  };
+
+  const handleDemoLogin = async () => {
+    setPending("demo");
+    setError("");
+
+    const ok = await authenticate(DEMO_EMAIL, DEMO_PASSWORD, true);
+    if (ok) {
+      navigate("/my-recipes");
+    } else {
+      setPending(null);
     }
   };
 
@@ -97,8 +127,29 @@ export default function Login() {
             </p>
           )}
 
-          <button type="submit" disabled={pending} className={btnPrimary}>
-            {pending ? "Входим…" : "Войти"}
+          <button
+            type="submit"
+            disabled={pending !== null}
+            className={btnPrimary}
+          >
+            {pending === "form" ? "Входим…" : "Войти"}
+          </button>
+
+          <div className="flex items-center gap-3" aria-hidden="true">
+            <span className="h-px flex-1 bg-stone-200" />
+            <span className="text-xs font-medium uppercase tracking-wide text-stone-400">
+              или
+            </span>
+            <span className="h-px flex-1 bg-stone-200" />
+          </div>
+
+          <button
+            type="button"
+            onClick={handleDemoLogin}
+            disabled={pending !== null}
+            className="w-full cursor-pointer rounded-lg border border-stone-300 bg-stone-50 px-4 py-2.5 text-sm font-medium text-stone-700 transition hover:bg-stone-200/70 disabled:cursor-not-allowed disabled:opacity-60"
+          >
+            {pending === "demo" ? "Входим…" : "Войти как демо-пользователь"}
           </button>
         </form>
       </div>
